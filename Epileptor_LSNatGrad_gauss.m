@@ -35,7 +35,7 @@ u = zeros;
 x0 = param.x0;
 
 %% filters for data
-bpl_2 = 7; bph_2 = 20; % CostFunc filter
+bpl_2 = 1; bph_2 = 100; % CostFunc filter
 [hb,ha]=butter(1,[bpl_2/(fs/2) bph_2/(fs/2)],'bandpass','z');
 tauFilt=exp(-1/1000); % Smoothing originally set at (-1/5000)
 tauNorm = 1/(1-tauFilt);
@@ -174,18 +174,18 @@ while tsi < maxNTimesteps;   % Total Simulation Time Count
         T(2) = theta(2,StimBlockNum) - lr_sigma_new .* G(2); %grad(2,StimBlockNum); % SD Parameter update        
         
         %%%%%%%%%%% Code to Limit Magnitude of Parameter Change %%%%%%%%%%%
-%                     DeltaMu = lr_mu_new .* grad(1,StimBlockNum);
-%                     if(abs(DeltaMu/T(1))<0.05)
-%                         T(1) = T(1) - DeltaMu; % Parameter update
-%                     else
-%                         T(1) = T(1)*(1+sign(DeltaMu)*0.05); % Parameter update
-%                     end;
-%                     DeltaSigma = lr_sigma_new .* grad(2,StimBlockNum);
-%                     if(abs(DeltaSigma/T(2))<0.05)
-%                         T(2) = T(2) - DeltaSigma; % Parameter update
-%                     else
-%                         T(2) = T(2)*(1+sign(DeltaSigma)*0.05); % Parameter update
-%                     end
+        DeltaMu = lr_mu_new .* G(1);
+        if(abs(DeltaMu/T(1))<0.005)
+            T(1) = T(1) - DeltaMu; % Parameter update
+        else
+            T(1) = T(1)*(1+sign(DeltaMu)*0.005); % Parameter update
+        end;
+        DeltaSigma = lr_sigma_new .* G(2);
+        if(abs(DeltaSigma/T(2))<0.005)
+            T(2) = T(2) - DeltaSigma; % Parameter update
+        else
+            T(2) = T(2)*(1+sign(DeltaSigma)*0.005); % Parameter update
+        end
         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
         
         % Gradient for the "window" is the final gradient over the samples
@@ -195,7 +195,10 @@ while tsi < maxNTimesteps;   % Total Simulation Time Count
 
         % Jitter the ISI
         sISI = lognrnd(theta(1,StimBlockNum + 1),theta(2,StimBlockNum + 1));
-       
+        % Upper Bound on ISI
+        if (sISI > 1000)
+            sISI = 1000;
+        end
         % Save ISI
         stimulation_ISIs(StimBlockNum + 1) = sISI;
         if(Grad_count==(order-1))
